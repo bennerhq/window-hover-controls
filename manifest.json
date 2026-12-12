@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "jbenner.window-hover-controls",
+  "name": "Window Hover Controls",
+  "version": "1.0.0",
+  "author": "jbenner",
+  "description": "Per-window title bars with hover controls for Hyprland windows.",
+  "kinds": ["overlay"],
+  "keepLoaded": true,
+  "entryPoints": { "overlay": "WindowBars.qml" }
+}
