@@ -12,3 +12,5 @@ when that window loses focus. The input region is empty until a bar is visible.
 Click the pin button to keep the focused window's bar visible. Double-click it
 to toggle the persistent always-visible setting. The corner and width settings
 are stored in `~/.local/state/omarchy/settings/window-hover-controls.json`.
+Use the diagonal-arrow button to toggle the bar between the inside and outside
+edge of the window frame.

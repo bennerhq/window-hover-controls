@@ -22,11 +22,12 @@ Item {
   readonly property string title: targetWindow
     ? String(targetWindow.title || targetWindow.appId || "Window").slice(0, 180) : ""
   readonly property bool globalPinned: settingsOwner ? settingsOwner.globalAlwaysVisible : false
+  readonly property bool outsideFrame: settingsOwner ? settingsOwner.outsideFrame : false
   readonly property bool pinnedVisible: alwaysVisible || globalPinned
   readonly property bool focused: !!targetWindow && !!targetWindow.activated
   readonly property int triggerSize: Style.space(36)
   readonly property int controlHeight: Style.space(24)
-  readonly property int controlsWidth: Style.space(20) * 6 + Style.space(1) * 5 + Style.space(3)
+  readonly property int controlsWidth: Style.space(20) * 7 + Style.space(1) * 6 + Style.space(3)
   readonly property int compactWidth: Math.max(controlsWidth + Style.space(48), Math.min(Style.space(480), Math.ceil(titleMetrics.advanceWidth) + controlsWidth + Style.space(20)))
   readonly property int windowX: windowIpc && windowIpc.at ? Number(windowIpc.at[0]) : -100000
   readonly property int windowY: windowIpc && windowIpc.at ? Number(windowIpc.at[1]) : -100000
@@ -36,10 +37,15 @@ Item {
   readonly property int monitorY: monitorIpc ? Number(monitorIpc.y || 0) : 0
   readonly property bool rightCorner: settingsOwner && (settingsOwner.cornerIndex === 1 || settingsOwner.cornerIndex === 2)
   readonly property bool bottomCorner: settingsOwner && (settingsOwner.cornerIndex === 2 || settingsOwner.cornerIndex === 3)
+  readonly property int frameInset: Style.space(4)
   readonly property int controlWidth: settingsOwner && settingsOwner.fillWindowWidth && windowWidth > 0
     ? Math.max(compactWidth, windowWidth - Style.space(8)) : compactWidth
   readonly property int cardX: windowX - monitorX + (rightCorner ? windowWidth - controlWidth - Style.space(4) : Style.space(4))
-  readonly property int cardY: windowY - monitorY + (bottomCorner ? windowHeight - controlHeight - Style.space(4) : Style.space(4))
+  readonly property int cardY: windowY - monitorY + (
+    root.outsideFrame
+      ? (bottomCorner ? windowHeight + frameInset : -controlHeight - frameInset)
+      : (bottomCorner ? windowHeight - controlHeight - frameInset : frameInset)
+  )
   readonly property int triggerX: windowX + (rightCorner ? windowWidth - triggerSize : 0)
   readonly property int triggerY: windowY + (bottomCorner ? windowHeight - triggerSize : 0)
   readonly property bool inTrigger: pointerX >= triggerX && pointerX < triggerX + triggerSize && pointerY >= triggerY && pointerY < triggerY + triggerSize
@@ -66,6 +72,11 @@ Item {
   }
   function toggleWidth() {
     if (settingsOwner) settingsOwner.fillWindowWidth = !settingsOwner.fillWindowWidth
+    controlsShown = true
+    hideTimer.stop()
+  }
+  function toggleFramePosition() {
+    if (settingsOwner) settingsOwner.outsideFrame = !settingsOwner.outsideFrame
     controlsShown = true
     hideTimer.stop()
   }
@@ -119,19 +130,20 @@ Item {
         Repeater {
           model: [
             { glyph: "\u{F0403}", action: "pin" }, { glyph: "\u{F0041}", action: "move" }, { glyph: "\u{F084E}", action: "width" },
-            { glyph: "−", action: "minimize" }, { glyph: "□", action: "maximize" }, { glyph: "×", action: "close" }
+            { glyph: "\u{F0616}", action: "frame" }, { glyph: "−", action: "minimize" }, { glyph: "□", action: "maximize" }, { glyph: "×", action: "close" }
           ]
           delegate: Rectangle {
             required property var modelData
             width: Style.space(20); height: Style.space(20); radius: Style.cornerRadius
             color: button.containsMouse ? Util.alpha(Commons.Color.popups.text, 0.16) : "transparent"
-            Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.action === "pin" ? (root.pinnedVisible ? "\u{F0403}" : "\u{F0404}") : modelData.action === "width" ? (settingsOwner && settingsOwner.fillWindowWidth ? "\u{F084C}" : "\u{F084E}") : modelData.glyph; color: "#000000"; font.family: Style.font.family; font.pixelSize: Style.font.body }
+            Text { anchors.centerIn: parent; textFormat: Text.PlainText; text: modelData.action === "pin" ? (root.pinnedVisible ? "\u{F0403}" : "\u{F0404}") : modelData.action === "width" ? (settingsOwner && settingsOwner.fillWindowWidth ? "\u{F084C}" : "\u{F084E}") : modelData.action === "frame" ? (root.outsideFrame ? "\u{F0615}" : "\u{F0616}") : modelData.glyph; color: "#000000"; font.family: Style.font.family; font.pixelSize: Style.font.body }
             MouseArea {
               id: button; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
               onClicked: {
                 if (modelData.action === "pin") root.setPinned(!root.alwaysVisible)
                 else if (modelData.action === "move") root.moveCorner()
                 else if (modelData.action === "width") root.toggleWidth()
+                else if (modelData.action === "frame") root.toggleFramePosition()
                 else { if (modelData.action === "close") root.windowHandle.close(); else root.windowAction(modelData.action); root.controlsShown = false }
               }
               onDoubleClicked: if (modelData.action === "pin" && settingsOwner) { settingsOwner.globalAlwaysVisible = !settingsOwner.globalAlwaysVisible; root.alwaysVisible = settingsOwner.globalAlwaysVisible; root.pinnedWindow = settingsOwner.globalAlwaysVisible ? root.targetWindow : null; root.controlsShown = root.pinnedVisible }

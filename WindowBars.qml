@@ -11,6 +11,7 @@ Item {
   property bool globalAlwaysVisible: false
   property int cornerIndex: 0
   property bool fillWindowWidth: false
+  property bool outsideFrame: false
   property bool settingsLoaded: false
 
   function parseCursor(value) {
@@ -32,6 +33,7 @@ Item {
       var saved = JSON.parse(String(content || "{}"))
       if (typeof saved.globalAlwaysVisible === "boolean") globalAlwaysVisible = saved.globalAlwaysVisible
       if (typeof saved.fillWindowWidth === "boolean") fillWindowWidth = saved.fillWindowWidth
+      if (typeof saved.outsideFrame === "boolean") outsideFrame = saved.outsideFrame
       if (Number.isInteger(saved.cornerIndex) && saved.cornerIndex >= 0 && saved.cornerIndex < 4)
         cornerIndex = saved.cornerIndex
     } catch (e) {}
@@ -43,7 +45,8 @@ Item {
     settingsFile.setText(JSON.stringify({
       globalAlwaysVisible: globalAlwaysVisible,
       fillWindowWidth: fillWindowWidth,
-      cornerIndex: cornerIndex
+      cornerIndex: cornerIndex,
+      outsideFrame: outsideFrame
     }) + "\n")
   }
 
@@ -59,6 +62,7 @@ Item {
   onGlobalAlwaysVisibleChanged: saveSettings()
   onFillWindowWidthChanged: saveSettings()
   onCornerIndexChanged: saveSettings()
+  onOutsideFrameChanged: saveSettings()
 
   Process {
     id: cursorProcess
